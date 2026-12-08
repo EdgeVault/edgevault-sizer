@@ -1,7 +1,7 @@
 {
   "name": "edgevault-sizer-checks",
   "version": "1.0.0",
-  "description": "The Sizer's \"Before the order\" checks, GUM liquidation and demo link reader, taken from EdgeVault",
+  "description": "The checks EdgeVault's Sizer runs before you place a perp order on Solana",
   "private": true,
   "type": "module",
   "scripts": {
