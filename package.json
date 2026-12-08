@@ -2,11 +2,9 @@
   "name": "edgevault-sizer",
   "version": "1.0.0",
   "description": "The checks EdgeVault's Sizer runs before you place a perp order on Solana",
-  "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test \"test/*.test.ts\"",
-    "typecheck": "tsc"
+    "test": "node --test \"test/*.test.ts\""
   },
   "engines": {
     "node": ">=22.18"

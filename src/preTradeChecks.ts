@@ -1,7 +1,5 @@
 export type CheckTone = 'quiet' | 'close' | 'beyond' | 'unknown';
 
-export type HoldReason = 'daily-limit' | 'break-after-losses' | 'max-trades' | 'max-positions';
-
 export interface CheckRow {
   value: string;
   items?: string[];
@@ -28,39 +26,15 @@ export function limitAfterTrade(i: {
   worstCaseUsd: number | null;
   todayNet: number;
   limit: number | null;
-  percentLimit: number | null;
-  limitUnread: boolean;
-  limitReading: boolean;
-  limitLocked?: boolean;
-  logUnread: boolean;
   lossSource: 'logged' | 'observed' | 'none';
   fmtUsd: (n: number) => string;
 }): CheckRow | null {
   const loss = i.lossAtStopUsd;
   if (loss == null || !Number.isFinite(loss) || loss <= 0) return null;
 
-  if (i.limitReading) {
-    return unknownLimit('Checking your limit', 'Your daily loss limit is still being read.');
-  }
-  if (i.limitUnread && i.limitLocked) {
-    return unknownLimit('Vault locked', 'Your daily loss limit is in your vault. Unlock it and this row shows what this trade would leave of it.');
-  }
-  if (i.limitUnread) {
-    return unknownLimit("Couldn't read your limit", "Your daily loss limit couldn't be read, so this trade can't be set against it. Refresh to try again.");
-  }
   const limit = i.limit != null && Number.isFinite(i.limit) && i.limit > 0 ? i.limit : null;
-  if (limit === null && i.percentLimit != null && Number.isFinite(i.percentLimit) && i.percentLimit > 0) {
-    const pct = `${i.percentLimit.toFixed(Number.isInteger(i.percentLimit) ? 0 : 1)}%`;
-    return unknownLimit(
-      `${pct} limit, not measured`,
-      `Your limit is ${pct} of your account. EdgeVault can't read your account equity, so it can't measure this trade against it. Set the limit in currency to see it here.`,
-    );
-  }
   if (limit === null) {
     return unknownLimit('No daily limit set', 'Set a daily loss limit in the Tilt tracker and this row shows what this trade would leave of it.');
-  }
-  if (i.logUnread) {
-    return unknownLimit("Couldn't read today's log", "Today's log couldn't be read, so the day's figure here may be partial. Refresh to try again.");
   }
 
   const net = Number.isFinite(i.todayNet) ? i.todayNet : 0;
@@ -133,34 +107,6 @@ export function sinceLastLoss(i: {
   };
 }
 
-const CHECKING_LINE = 'Checking your limit. Exit only until it loads.';
-
-// Whether order entry is off, and until when. Null while nothing is held.
-export function orderEntryRow(lock: {
-  locked: boolean;
-  ready: boolean;
-  message?: string;
-  holdReason?: HoldReason;
-  minutesLeft?: number;
-}): CheckRow | null {
-  if (!lock.ready) {
-    return { value: 'Exit only', tone: 'unknown', hint: `Order entry\n${lock.message?.trim() || CHECKING_LINE}` };
-  }
-  if (!lock.locked) return null;
-  let value: string;
-  switch (lock.holdReason) {
-    case 'break-after-losses':
-      value = `Off for ${Math.max(1, lock.minutesLeft ?? 1)} min`;
-      break;
-    case 'max-positions':
-      value = 'Off until a position closes';
-      break;
-    default:
-      value = 'Off until midnight';
-  }
-  return { value, tone: 'beyond', hint: `Order entry\n${lock.message?.trim() || 'EdgeVault order entry is off. Exits stay open.'}` };
-}
-
 function gapPct(gapBps: number): string {
   return `${(gapBps / 100).toFixed(1)}%`;
 }
@@ -181,8 +127,8 @@ function formatHold(hours: number): string {
   return `${Math.round(hours * 100) / 100} ${hours === 1 ? 'hour' : 'hours'}`;
 }
 
-// How far the venue's liquidation sits from the trader's stop. Rose where liquidation is already
-// before the stop, amber where funding over the planned hold takes it there, otherwise quiet.
+// How far the venue's liquidation sits from the stop, and whether funding over the planned hold
+// brings it inside the stop.
 export function liquidationTail(i: {
   gapBps: number | null;
   insideStop: boolean;

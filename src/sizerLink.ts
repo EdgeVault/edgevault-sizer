@@ -6,7 +6,7 @@
 // Without a side, the side comes from the stop (below the entry is a long). A side the stop
 // contradicts is refused together with that stop.
 
-export const SIZER_PARAMS = ['entry', 'stop', 'lev', 'side', 'risk', 'account'] as const;
+const SIZER_PARAMS = ['entry', 'stop', 'lev', 'side', 'risk', 'account'] as const;
 
 export type SizerSide = 'long' | 'short';
 
@@ -24,11 +24,6 @@ export interface SizerRead {
   plan: SizerPlan | null;
   // One plain clause for each figure the link carried and the rules refused.
   refused: string[];
-}
-
-export function hasSizerParams(search: string): boolean {
-  const p = new URLSearchParams(search);
-  return SIZER_PARAMS.some((k) => p.has(k));
 }
 
 const PLAIN_DECIMAL_RE = /^\d{1,15}(\.\d{1,12})?$/;

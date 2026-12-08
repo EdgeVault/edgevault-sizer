@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { limitAfterTrade, liquidationTail, minutesWords, orderEntryRow, sinceLastLoss, type CheckRow } from '../src/preTradeChecks.ts';
+import { limitAfterTrade, liquidationTail, minutesWords, sinceLastLoss, type CheckRow } from '../src/preTradeChecks.ts';
 
 const fmtUsd = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 
@@ -12,10 +12,6 @@ const base = {
   worstCaseUsd: 150 as number | null,
   todayNet: 0,
   limit: 200 as number | null,
-  percentLimit: null as number | null,
-  limitUnread: false,
-  limitReading: false,
-  logUnread: false,
   lossSource: 'none' as 'logged' | 'observed' | 'none',
   fmtUsd,
 };
@@ -81,25 +77,10 @@ describe('limitAfterTrade', () => {
     lacks(limitRow()!.hint, "Today's figure");
   });
 
-  it('is unknown, never quiet, for no limit, a percentage, loading, locked, unread and an unread log', () => {
+  it('is unknown with no daily limit set', () => {
     const none = limitRow({ limit: null })!;
     assert.equal(none.value, 'No daily limit set');
-    const pct = limitRow({ limit: null, percentLimit: 2 })!;
-    assert.equal(pct.value, '2% limit, not measured');
-    has(pct.hint, "EdgeVault can't read your account equity");
-    assert.equal(limitRow({ limit: null, percentLimit: 1.5 })!.value, '1.5% limit, not measured');
-    const reading = limitRow({ limitReading: true, limitUnread: true })!;
-    assert.equal(reading.value, 'Checking your limit');
-    const locked = limitAfterTrade({ ...base, limitUnread: true, limitLocked: true })!;
-    assert.equal(locked.value, 'Vault locked');
-    const unread = limitRow({ limitUnread: true })!;
-    assert.equal(unread.value, "Couldn't read your limit");
-    const log = limitRow({ logUnread: true })!;
-    assert.equal(log.value, "Couldn't read today's log");
-    for (const r of [none, pct, reading, locked, unread, log]) {
-      assert.equal(r.tone, 'unknown');
-      assert.equal(r.items, undefined);
-    }
+    assert.equal(none.tone, 'unknown');
   });
 
   it('puts the value alone in `value`', () => {
@@ -170,31 +151,6 @@ describe('sinceLastLoss', () => {
   });
 });
 
-describe('orderEntryRow', () => {
-  it('is null while nothing is held and the limit is read', () => {
-    assert.equal(orderEntryRow({ locked: false, ready: true }), null);
-  });
-
-  it("maps each hold to its words, with the hold's own message as the hint", () => {
-    const daily = orderEntryRow({ locked: true, ready: true, holdReason: 'daily-limit', message: 'Daily limit hit. Your note: walk the dog' })!;
-    assert.equal(daily.value, 'Off until midnight');
-    assert.equal(daily.tone, 'beyond');
-    assert.equal(daily.hint, 'Order entry\nDaily limit hit. Your note: walk the dog');
-    assert.equal(orderEntryRow({ locked: true, ready: true, holdReason: 'max-trades' })!.value, 'Off until midnight');
-    assert.equal(orderEntryRow({ locked: true, ready: true, holdReason: 'max-positions' })!.value, 'Off until a position closes');
-    assert.equal(orderEntryRow({ locked: true, ready: true, holdReason: 'break-after-losses', minutesLeft: 8 })!.value, 'Off for 8 min');
-    assert.equal(orderEntryRow({ locked: true, ready: true, holdReason: 'break-after-losses' })!.value, 'Off for 1 min');
-  });
-
-  it('reads "Exit only" in muted grey while the limit is not read', () => {
-    const r = orderEntryRow({ locked: false, ready: false, message: 'Checking your limit. Exit only until it loads.' })!;
-    assert.equal(r.value, 'Exit only');
-    assert.equal(r.tone, 'unknown');
-    assert.equal(r.hint, 'Order entry\nChecking your limit. Exit only until it loads.');
-    has(orderEntryRow({ locked: false, ready: false })!.hint, 'Exit only until it loads');
-  });
-});
-
 describe('liquidationTail', () => {
   it('reads how far past the stop liquidation sits, quiet', () => {
     assert.deepEqual(liquidationTail({ gapBps: 20, insideStop: false, fundingHoldHours: null }), { text: '0.2% past stop', tone: 'quiet' });
@@ -237,11 +193,6 @@ describe('no verdict words', () => {
       }
     }
     push(limitRow({ limit: null }));
-    push(limitRow({ limit: null, percentLimit: 2 }));
-    push(limitRow({ limit: null, percentLimit: 1.5 }));
-    push(limitRow({ limitReading: true }));
-    push(limitRow({ limitUnread: true }));
-    push(limitRow({ logUnread: true }));
     push(limitRow({ worstCaseUsd: null }));
     for (const run of [1, 2, 3, 4]) {
       for (const lastLossAtMs of [NOW - 10_000, NOW - 4 * 60_000, NOW - 125 * 60_000]) {
@@ -249,12 +200,6 @@ describe('no verdict words', () => {
           for (const breakRunning of [false, true]) push(lastLoss({ run, lastLossAtMs, breakOn, breakRunning }));
         }
       }
-    }
-    // The hold's own words are passed through; the module's fallbacks are checked here.
-    push(orderEntryRow({ locked: false, ready: false }));
-    push(orderEntryRow({ locked: true, ready: true }));
-    for (const holdReason of ['daily-limit', 'break-after-losses', 'max-trades', 'max-positions'] as const) {
-      push(orderEntryRow({ locked: true, ready: true, holdReason, minutesLeft: 8 }));
     }
     assert.ok(rows.length > 40);
     for (const r of rows) {

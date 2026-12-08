@@ -1,12 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { hasSizerParams, resolveSizerQuery, sideFromStop } from '../src/sizerLink.ts';
+import { resolveSizerQuery, sideFromStop } from '../src/sizerLink.ts';
 
 describe('resolveSizerQuery', () => {
   it('reads nothing from a link that carries none of the params', () => {
     assert.equal(resolveSizerQuery(''), null);
     assert.equal(resolveSizerQuery('?ticker=BTC&venue=hyperliquid&tf=4h'), null);
-    assert.equal(hasSizerParams('?ticker=BTC'), false);
   });
 
   it('reads a valid long, the side from the stop', () => {
@@ -85,8 +84,7 @@ describe('account in a link', () => {
     assert.deepEqual(read?.refused, []);
   });
 
-  it('a link with only an account is a sizer link', () => {
-    assert.equal(hasSizerParams('?account=500'), true);
+  it('reads a link with only an account', () => {
     assert.deepEqual(resolveSizerQuery('?account=500')?.plan, { account: 500 });
   });
 
