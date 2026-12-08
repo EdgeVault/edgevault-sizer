@@ -1,0 +1,14 @@
+{
+  "name": "edgevault-sizer-checks",
+  "version": "1.0.0",
+  "description": "The Sizer's \"Before the order\" checks, GUM liquidation and demo link reader, taken from EdgeVault",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}
