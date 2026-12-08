@@ -1,4 +1,4 @@
-# EdgeVault Sizer checks
+# EdgeVault Sizer
 
 Taken from EdgeVault's Sizer as live on edgevault.ai. No dependencies.
 
